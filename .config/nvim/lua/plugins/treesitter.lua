@@ -6,7 +6,7 @@ return {
 		config = function()
 			require("nvim-treesitter").install({
 				"c", "cpp", "go", "python", "lua", "rust",
-				"typescript", "tsx", "javascript", "bash",
+				"typescript", "tsx", "javascript", "svelte", "bash",
 				"json", "yaml", "toml", "proto",
 			})
 			vim.api.nvim_create_autocmd("FileType", {
