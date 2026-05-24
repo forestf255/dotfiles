@@ -38,3 +38,18 @@ vim.keymap.set("n", "<leader>n", function()
 	vim.opt.relativenumber = not vim.opt.relativenumber:get()
 end, { desc = "Toggle relative line numbers" })
 
+-- Yank an @file reference (for pasting into Claude/Codex/etc).
+vim.keymap.set("n", "Y", function()
+	local rel = vim.fn.fnamemodify(vim.fn.expand("%"), ":.")
+	vim.fn.setreg("+", "@" .. rel)
+end, { desc = "Yank @file ref to clipboard" })
+vim.keymap.set("v", "Y", function()
+	local s = vim.fn.line("v")
+	local e = vim.fn.line(".")
+	if s > e then
+		s, e = e, s
+	end
+	local rel = vim.fn.fnamemodify(vim.fn.expand("%"), ":.")
+	vim.fn.setreg("+", string.format("@%s (lines %d-%d)", rel, s, e))
+end, { desc = "Yank @file ref (selection) to clipboard" })
+
