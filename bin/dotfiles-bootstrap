@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Set up the bits dotconfig can't track itself (plugin repos, etc.).
+# Safe to re-run; each step is idempotent.
+set -euo pipefail
+
+ZSH_DIR="$HOME/.zsh"
+mkdir -p "$ZSH_DIR"
+
+clone_plugin() {
+  local name=$1 url=$2
+  local target="$ZSH_DIR/$name"
+  if [[ -d "$target/.git" ]]; then
+    echo "ok    $name (already installed)"
+  else
+    echo "clone $name"
+    git clone --depth=1 "$url" "$target"
+  fi
+}
+
+clone_plugin zsh-autosuggestions     https://github.com/zsh-users/zsh-autosuggestions
+clone_plugin zsh-syntax-highlighting https://github.com/zsh-users/zsh-syntax-highlighting
+clone_plugin zsh-completions         https://github.com/zsh-users/zsh-completions
+clone_plugin fzf-tab                 https://github.com/Aloxaf/fzf-tab
+
+echo "Done. Run 'chsh -s \"\$(command -v zsh)\"' if you haven't yet."

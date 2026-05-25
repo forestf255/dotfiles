@@ -1,38 +1,59 @@
-# enable color support of ls etc...
-if [ -x /usr/bin/dircolors ]; then
-  test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
-  alias ls='ls --color=auto'
-  alias dir='dir --color=auto'
-  alias vdir='vdir --color=auto'
-  alias grep='grep --color=auto'
-  alias fgrep='fgrep --color=auto'
-  alias egrep='egrep --color=auto'
-fi
+# Shared portable config (aliases, env, functions) lives in ~/.shellrc
+[ -f ~/.shellrc ] && source ~/.shellrc
 
-# Load git integration
-autoload -Uz vcs_info
-precmd() {vcs_info}
+# ---- prompt ----
+autoload -Uz add-zsh-hook vcs_info
+add-zsh-hook precmd vcs_info
 zstyle ':vcs_info:git:*' formats '(%b)'
 
-# Load color support
 autoload -U colors && colors
 
-# Set prompt
-if [ -f /.dockerenv ]; then
-  setopt PROMPT_SUBST
-  PROMPT='%n@%m %F{green}%~ %F{red}${vcs_info_msg_0_}%F{white}$ '
-else
-  setopt PROMPT_SUBST
-  PROMPT='%n@%m %F{green}%~ %F{red}${vcs_info_msg_0_}%F{white}$ '
-fi
+# Warn when kubectl is pointed at a non-dev context.
+_set_kube_warn() {
+  local ctx
+  ctx=$(kubectl config current-context 2>/dev/null)
+  if [[ -n "$ctx" && "$ctx" != *dev* ]]; then
+    _kube_warn="%F{yellow}[CAUTION: K8S PROD CONTEXT]%f "
+  else
+    _kube_warn=""
+  fi
+}
+add-zsh-hook precmd _set_kube_warn
 
-# Lines configured by zsh-newuser-install
+# Color the active Python venv name.
+_set_venv_prompt() {
+  if [[ -n "$VIRTUAL_ENV" ]]; then
+    _venv_prompt="%F{blue}(${VIRTUAL_ENV:t})%f "
+  else
+    _venv_prompt=""
+  fi
+}
+add-zsh-hook precmd _set_venv_prompt
+
+setopt PROMPT_SUBST
+PROMPT='${_kube_warn}${_venv_prompt}%n@%m %F{green}%~ %F{red}${vcs_info_msg_0_}%F{white}$ '
+
+# ---- history ----
 HISTFILE=~/.histfile
 HISTSIZE=10000
 SAVEHIST=10000
 
+# ---- editing ----
 bindkey -v
-bindkey '^R' history-incremental-search-backward
+bindkey -M viins 'jk' vi-cmd-mode
+
+# Edit line in vim with ctrl-e
+autoload edit-command-line
+zle -N edit-command-line
+bindkey '^e' edit-command-line
+
+# Fix ctrl-arrow skipping words
+bindkey '^[[1;5D' backward-word
+bindkey '^[[1;5C' forward-word
+
+# ---- completion ----
+# Extra completion definitions; must come before compinit.
+fpath=(~/.zsh/zsh-completions/src $fpath)
 
 autoload -Uz compinit
 zstyle ':completion:*' menu select
@@ -40,27 +61,40 @@ zmodload zsh/complist
 compinit
 _comp_options+=(globdots)
 
-# Use vim keys in tab complete menu:
+# Vim keys in the tab-complete menu (requires zsh/complist above).
 bindkey -M menuselect 'h' vi-backward-char
 bindkey -M menuselect 'k' vi-up-line-or-history
 bindkey -M menuselect 'l' vi-forward-char
 bindkey -M menuselect 'j' vi-down-line-or-history
 
-# Edit line in vim with ctrl-e:
-autoload edit-command-line; zle -N edit-command-line
-bindkey '^e' edit-command-line
+# Reuse git's completion for our git aliases.
+compdef _git ga=git-add
+compdef _git gb=git-branch
+compdef _git gco=git-checkout
+compdef _git gcm=git-commit
+compdef _git gl=git-log
+compdef _git gr=git-rebase
+compdef _git gs=git-status
 
-# Fixex ctrl-arrow skipping words
-bindkey '^[[1;5D' backward-word
-bindkey '^[[1;5C' forward-word
+# fzf-tab: replace zsh's default tab menu with an fzf picker.
+# Must be after compinit/compdef, before autosuggestions and syntax-highlighting.
+[ -f ~/.zsh/fzf-tab/fzf-tab.plugin.zsh ] && source ~/.zsh/fzf-tab/fzf-tab.plugin.zsh
 
-source ~/.zsh/aliases
-source ~/.work/workrc
+# ---- plugins ----
+# Plugins are installed by ~/bin/dotfiles-bootstrap.
+[ -f ~/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh ] && \
+  source ~/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh
+# zsh-syntax-highlighting must be sourced last
+[ -f ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && \
+  source ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
-export RIPGREP_CONFIG_PATH=$HOME/.ripgreprc
+# fzf key bindings (Ctrl-R history, Ctrl-T file picker, Alt-C cd).
+# Prefer user install at ~/.fzf.zsh, fall back to the system package.
+if [ -f ~/.fzf.zsh ]; then
+  source ~/.fzf.zsh
+elif [ -f /usr/share/fzf/shell/key-bindings.zsh ]; then
+  source /usr/share/fzf/shell/key-bindings.zsh
+fi
 
-source ~/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh
-# Load zsh-syntax-highlighting; should be last.
-source ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+# Ctrl+Space to accept the ghost autosuggestion (Tab stays for fzf-tab/completion)
+bindkey '^ ' autosuggest-accept

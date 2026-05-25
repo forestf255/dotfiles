@@ -1,0 +1,211 @@
+# Shared shell config sourced from both ~/.bashrc and ~/.zshrc.
+# Keep this portable: only POSIX or features supported by both bash and zsh.
+# Shell-specific things (prompt, completion glue, history options) live in
+# the per-shell rc files.
+
+# ---- env ----
+export RIPGREP_CONFIG_PATH="$HOME/.ripgreprc"
+export FZF_DEFAULT_COMMAND='rg --files --hidden'
+export VIMRC_PATH="$HOME/.vim/vimrc"
+export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01'
+
+# We render the venv name in our own prompt — don't let Python's activate
+# script also prepend it.
+export VIRTUAL_ENV_DISABLE_PROMPT=1
+
+export PATH="$PATH:$HOME/bin:/usr/local/bin"
+
+[[ -f /opt/homebrew/bin/brew ]] && eval "$(/opt/homebrew/bin/brew shellenv)"
+[[ -f "$HOME/.local/bin/env" ]] && source "$HOME/.local/bin/env"
+
+# Private/per-machine env (nvm, cargo, cloud tools, etc.). Untracked.
+[[ -f "$HOME/.shellrc_private" ]] && source "$HOME/.shellrc_private"
+
+# Color support for ls.
+if [ -x /usr/bin/dircolors ]; then
+  test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
+fi
+
+# ---- aliases ----
+alias v="nvim"
+alias ls='ls --color=auto -F'
+alias ll='ls --color=auto -Flh'
+alias la='ls --color=auto -Fa'
+alias grep='grep --color=auto'
+alias fgrep='fgrep --color=auto'
+alias egrep='egrep --color=auto'
+
+alias ga='git add'
+alias gb='git branch'
+alias gco='git checkout'
+alias gcm='git commit'
+alias gl='git log'
+alias gr='git rebase'
+alias gs='git status'
+alias gbd='_git_delete_branches'
+alias gpb='_git_prune_local_branches'
+alias gcb='git checkout -b'
+alias gca='git commit --amend'
+alias gcan='git commit --amend --no-edit'
+alias gro='_git_rebase_onto'
+
+alias dotconfig='/usr/bin/git --git-dir=$HOME/.dotconfig/ --work-tree=$HOME'
+
+alias cds='cd ~/src/'
+alias cdg='cd `git rev-parse --show-toplevel`'
+alias r='ranger'
+alias f="fzf --bind 'enter:become(nvim {})'"
+alias tm='tmux attach -t default -d || tmux new-session -s default'
+
+# ---- functions ----
+_git_delete_branches() {
+  local pattern=$1 branch confirm next_branch
+  git branch | grep -E "$pattern" | sed 's/^\s*//' | while read -r branch; do
+    if ! git show-ref --verify --quiet --heads "refs/heads/$branch"; then
+      continue
+    fi
+    next_branch=0
+    while [ "$next_branch" = 0 ]; do
+      printf 'Are you sure you want to delete %s? (y/n/l): ' "$branch"
+      read -r confirm < /dev/tty
+      if [ "$confirm" = "y" ]; then
+        git branch -D "$branch"
+        echo "Deleted local branch: $branch"
+        next_branch=1
+      elif [ "$confirm" = "n" ]; then
+        next_branch=1
+      elif [ "$confirm" = "l" ]; then
+        git log "$branch"
+      fi
+    done
+  done
+}
+
+_git_rebase_onto() {
+  local _REBASE_FROM="HEAD~1"
+  local _REBASE_TO="origin/master"
+  if [[ -n "$1" && -n "$2" ]]; then
+    _REBASE_FROM=$1
+    _REBASE_TO=$2
+  elif [[ -n "$1" ]]; then
+    _REBASE_TO=$1
+  fi
+  git rebase $_REBASE_FROM --onto $_REBASE_TO
+}
+
+_git_prune_local_branches() {
+  git fetch -p
+  git branch -vv | awk '/: gone]/{print $1}' | while read -r branch; do
+    git branch -D "$branch"
+  done
+}
+
+_wt_path() {
+  local branch="$1"
+  local main_repo
+  main_repo=$(git worktree list 2>/dev/null | head -1 | awk '{print $1}')
+  if [[ -z "$main_repo" ]]; then
+    echo "Not in a git repository" >&2
+    return 1
+  fi
+  echo "$HOME/.worktrees/$(basename "$main_repo")-${branch//\//-}"
+}
+
+_wt_fzf() {
+  find "$HOME/.worktrees" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | \
+    fzf --prompt="${1:-Worktree: }" --preview="git -C {} log --oneline -5 2>/dev/null"
+}
+
+_wt_open() {
+  local name="$1" dir="$2"
+  if ! tmux select-window -t "$name" 2>/dev/null; then
+    tmux new-window -n "$name"
+    tmux send-keys "cd '$dir' && clear" Enter
+  fi
+}
+
+_wt_create() {
+  local branch="$1"
+  local repo_root worktree_path
+  repo_root=$(git worktree list 2>/dev/null | head -1 | awk '{print $1}')
+  if [[ -z "$repo_root" ]]; then
+    echo "Not in a git repository" >&2
+    return 1
+  fi
+  worktree_path=$(_wt_path "$branch") || return 1
+
+  if ! git -C "$repo_root" show-ref --verify --quiet "refs/heads/$branch"; then
+    git -C "$repo_root" branch "$branch"
+  fi
+
+  mkdir -p "$HOME/.worktrees"
+  if [[ ! -d "$worktree_path" ]]; then
+    git -C "$repo_root" worktree add "$worktree_path" "$branch"
+  fi
+
+  _wt_open "${branch//\//-}" "$worktree_path"
+}
+
+_wt_remove() {
+  local worktree_path
+  if [[ -n "$1" ]]; then
+    worktree_path=$(_wt_path "$1") || return 1
+  else
+    worktree_path=$(_wt_fzf "Delete worktree: ")
+    [[ -z "$worktree_path" ]] && return 0
+  fi
+
+  local branch
+  branch=$(git -C "$worktree_path" rev-parse --abbrev-ref HEAD 2>/dev/null)
+  local main_repo
+  main_repo=$(git -C "$worktree_path" worktree list 2>/dev/null | head -1 | awk '{print $1}')
+
+  git worktree remove "$worktree_path" || return 1
+  echo "Removed worktree: $worktree_path"
+
+  if [[ -n "$branch" && "$branch" != "HEAD" && -n "$main_repo" ]]; then
+    git -C "$main_repo" branch -d "$branch"
+  fi
+}
+
+_wt_navigate() {
+  local worktree_path
+  worktree_path=$(_wt_fzf) || return 0
+  [[ -z "$worktree_path" ]] && return 0
+  _wt_open "$(basename "$worktree_path")" "$worktree_path"
+}
+
+wt() {
+  case "$1" in
+    rm) _wt_remove "$2" ;;
+    "")  _wt_navigate ;;
+    *)   _wt_create "$1" ;;
+  esac
+}
+
+# Ask Haiku to turn a description into a shell command via the claude CLI
+# (uses your existing OAuth auth — no API key needed). In zsh, the result is
+# pre-filled on the next prompt via `print -z`; in bash, it's just printed.
+ai() {
+  if [[ $# -eq 0 ]]; then
+    echo "usage: ai <description>" >&2
+    return 1
+  fi
+  if ! command -v claude >/dev/null; then
+    echo "ai: claude CLI not found" >&2
+    return 1
+  fi
+  local cmd
+  cmd=$(claude -p \
+    --model haiku \
+    --tools "" \
+    --no-session-persistence \
+    --system-prompt "You convert natural-language requests into a single shell command for a Linux user. Output ONLY the command, with no explanation, no markdown fences, no surrounding quotes. If multiple commands are needed, join them with && or newlines." \
+    "$*" 2>/dev/null) || { echo "ai: claude invocation failed" >&2; return 1; }
+  cmd=$(printf '%s\n' "$cmd" | sed '/^```/d' | sed '/./,$!d')
+  if [[ -n "${ZSH_VERSION:-}" ]]; then
+    print -z "$cmd"
+  else
+    printf '%s\n' "$cmd"
+  fi
+}

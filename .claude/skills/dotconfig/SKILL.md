@@ -29,4 +29,6 @@ When adding new configs to dotconfig, update the tracked configs list below.
 - `~/.vim/vimrc` — legacy vim config
 - `~/.claude/skills/dotconfig/` — this skill
 - `~/.claude/settings.json` — Claude Code user settings
+- `~/.shellrc` — shared bash+zsh config (aliases, env, portable functions)
+- `~/bin/dotfiles-bootstrap` — installs zsh plugins on a new machine
 - `~/CLAUDE.md` — Claude Code home config
