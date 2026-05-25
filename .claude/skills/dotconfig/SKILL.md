@@ -28,4 +28,5 @@ When adding new configs to dotconfig, update the tracked configs list below.
 - `~/.cursor/` — Cursor editor settings and keybindings
 - `~/.vim/vimrc` — legacy vim config
 - `~/.claude/skills/dotconfig/` — this skill
+- `~/.claude/settings.json` — Claude Code user settings
 - `~/CLAUDE.md` — Claude Code home config
