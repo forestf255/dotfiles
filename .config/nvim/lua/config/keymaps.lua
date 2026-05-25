@@ -1,11 +1,8 @@
 -- jk to exit insert mode.
 vim.keymap.set("i", "jk", "<Esc>")
 
--- ctrl + hjkl for navigating windows.
-vim.keymap.set("n", "<C-h>", "<C-w>h")
-vim.keymap.set("n", "<C-j>", "<C-w>j")
-vim.keymap.set("n", "<C-k>", "<C-w>k")
-vim.keymap.set("n", "<C-l>", "<C-w>l")
+-- ctrl + hjkl for navigating windows handled by vim-tmux-navigator
+-- (~/.config/nvim/lua/plugins/tmux.lua) — falls through to tmux panes at edges.
 
 -- Center screen after moving vertically.
 vim.keymap.set("n", "<C-d>", "<C-d>zz")
