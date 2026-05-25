@@ -2,11 +2,26 @@
 [ -f ~/.shellrc ] && source ~/.shellrc
 
 # ---- prompt ----
-autoload -Uz add-zsh-hook vcs_info
-add-zsh-hook precmd vcs_info
-zstyle ':vcs_info:git:*' formats '(%b)'
-
+autoload -Uz add-zsh-hook
 autoload -U colors && colors
+
+# Git branch with 3-state color: green clean, yellow unstaged/untracked, red staged.
+_set_git_prompt() {
+  local branch color
+  branch=$(git --no-optional-locks symbolic-ref --short HEAD 2>/dev/null) \
+    || branch=$(git --no-optional-locks rev-parse --short HEAD 2>/dev/null) \
+    || { _git_prompt=""; return; }
+  if ! git --no-optional-locks diff-index --cached --quiet HEAD -- 2>/dev/null; then
+    color="red"
+  elif ! git --no-optional-locks diff --quiet 2>/dev/null \
+       || [[ -n $(git --no-optional-locks ls-files --others --exclude-standard 2>/dev/null) ]]; then
+    color="yellow"
+  else
+    color="green"
+  fi
+  _git_prompt="%F{${color}}(${branch})%f"
+}
+add-zsh-hook precmd _set_git_prompt
 
 # Warn when kubectl is pointed at a non-dev context.
 _set_kube_warn() {
@@ -31,7 +46,7 @@ _set_venv_prompt() {
 add-zsh-hook precmd _set_venv_prompt
 
 setopt PROMPT_SUBST
-PROMPT='${_kube_warn}${_venv_prompt}%n@%m %F{green}%~ %F{red}${vcs_info_msg_0_}%F{white}$ '
+PROMPT='${_kube_warn}${_venv_prompt}%n@%m %F{green}%(4~|.../%3~|%~) ${_git_prompt}%F{white}$ '
 
 # ---- history ----
 HISTFILE=~/.histfile
