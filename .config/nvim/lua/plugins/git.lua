@@ -17,7 +17,9 @@ return {
 			},
 			{ "<leader>gf", "<cmd>DiffviewFileHistory %<cr>", desc = "File history" },
 		},
-		opts = {},
+		opts = {
+			enhanced_diff_hl = true,
+		},
 	},
 
 	-- GitHub link yanking
