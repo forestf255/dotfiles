@@ -1,0 +1,11 @@
+# Theme
+theme = gruvbox-material-dark-custom
+
+# Shell
+command = /bin/zsh
+
+# Terminal type
+term = xterm-256color
+
+# Font
+# font-size = 18

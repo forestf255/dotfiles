@@ -104,9 +104,13 @@ compdef _git gs=git-status
   source ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
 # fzf key bindings (Ctrl-R history, Ctrl-T file picker, Alt-C cd).
-# Prefer user install at ~/.fzf.zsh, fall back to the system package.
+# Prefer user install at ~/.fzf.zsh, then Homebrew, then the system package.
 if [ -f ~/.fzf.zsh ]; then
   source ~/.fzf.zsh
+elif [ -f /opt/homebrew/opt/fzf/shell/key-bindings.zsh ]; then
+  source /opt/homebrew/opt/fzf/shell/key-bindings.zsh
+  [ -f /opt/homebrew/opt/fzf/shell/completion.zsh ] && \
+    source /opt/homebrew/opt/fzf/shell/completion.zsh
 elif [ -f /usr/share/fzf/shell/key-bindings.zsh ]; then
   source /usr/share/fzf/shell/key-bindings.zsh
 fi
