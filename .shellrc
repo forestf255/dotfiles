@@ -139,8 +139,14 @@ _wt_create() {
   fi
 
   mkdir -p "$HOME/.worktrees"
+  local created=0
   if [[ ! -d "$worktree_path" ]]; then
-    git -C "$repo_root" worktree add "$worktree_path" "$branch"
+    git -C "$repo_root" worktree add "$worktree_path" "$branch" || return 1
+    created=1
+  fi
+
+  if (( created )) && typeset -f _wt_post_create >/dev/null 2>&1; then
+    _wt_post_create "$worktree_path" "$repo_root"
   fi
 
   _wt_open "${branch//\//-}" "$worktree_path"
