@@ -115,5 +115,5 @@ elif [ -f /usr/share/fzf/shell/key-bindings.zsh ]; then
   source /usr/share/fzf/shell/key-bindings.zsh
 fi
 
-# Ctrl+Space to accept the ghost autosuggestion (Tab stays for fzf-tab/completion)
-bindkey '^ ' autosuggest-accept
+# Shift-Tab to accept the ghost autosuggestion (Tab stays for fzf-tab/completion)
+bindkey '^[[Z' autosuggest-accept

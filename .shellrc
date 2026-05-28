@@ -100,6 +100,14 @@ _git_prune_local_branches() {
   done
 }
 
+# Strip the leading owner segment from a branch name and replace any remaining
+# slashes with dashes — e.g. "forest/foo/bar" -> "foo-bar", "foo" -> "foo".
+_wt_short() {
+  local branch="$1"
+  local stripped="${branch#*/}"
+  echo "${stripped//\//-}"
+}
+
 _wt_path() {
   local branch="$1"
   local main_repo
@@ -108,11 +116,11 @@ _wt_path() {
     echo "Not in a git repository" >&2
     return 1
   fi
-  echo "$HOME/.worktrees/$(basename "$main_repo")-${branch//\//-}"
+  echo "$HOME/.wt/$(basename "$main_repo")-$(_wt_short "$branch")"
 }
 
 _wt_fzf() {
-  find "$HOME/.worktrees" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | \
+  find "$HOME/.wt" "$HOME/.worktrees" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | \
     fzf --prompt="${1:-Worktree: }" --preview="git -C {} log --oneline -5 2>/dev/null"
 }
 
@@ -138,7 +146,7 @@ _wt_create() {
     git -C "$repo_root" branch "$branch"
   fi
 
-  mkdir -p "$HOME/.worktrees"
+  mkdir -p "$HOME/.wt"
   local created=0
   if [[ ! -d "$worktree_path" ]]; then
     git -C "$repo_root" worktree add "$worktree_path" "$branch" || return 1
@@ -149,7 +157,7 @@ _wt_create() {
     _wt_post_create "$worktree_path" "$repo_root"
   fi
 
-  _wt_open "${branch//\//-}" "$worktree_path"
+  _wt_open "$(_wt_short "$branch")" "$worktree_path"
 }
 
 _wt_remove() {
@@ -178,7 +186,9 @@ _wt_navigate() {
   local worktree_path
   worktree_path=$(_wt_fzf) || return 0
   [[ -z "$worktree_path" ]] && return 0
-  _wt_open "$(basename "$worktree_path")" "$worktree_path"
+  local branch
+  branch=$(git -C "$worktree_path" rev-parse --abbrev-ref HEAD 2>/dev/null)
+  _wt_open "$(_wt_short "${branch:-$(basename "$worktree_path")}")" "$worktree_path"
 }
 
 wt() {
