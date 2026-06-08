@@ -14,6 +14,16 @@ return {
 			desc = "Toggle diffview",
 		},
 		{ "<leader>gf", "<cmd>DiffviewFileHistory %<cr>", desc = "File history" },
+		{
+			"<leader>gD",
+			function()
+				local rev = vim.fn.input("Diffview range: ", "HEAD~1..HEAD")
+				if rev ~= "" then
+					vim.cmd("DiffviewOpen " .. rev)
+				end
+			end,
+			desc = "Diff range",
+		},
 	},
 	opts = {
 		enhanced_diff_hl = true,
