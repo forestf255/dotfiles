@@ -69,3 +69,8 @@ vim.opt.smartcase = true
 
 -- Keep block cursor in all modes.
 vim.opt.guicursor = ""
+
+-- Disable LSP logging. The log grows unbounded (no rotation/size cap) and
+-- server stderr is always written at ERROR level, so it can balloon to GBs.
+-- Flip to "warn"/"debug" temporarily when diagnosing an LSP issue.
+vim.lsp.set_log_level("off")
