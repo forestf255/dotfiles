@@ -36,10 +36,31 @@ vim.keymap.set("n", "<leader>n", function()
 end, { desc = "Toggle relative line numbers" })
 
 -- Yank an @file reference (for pasting into Claude/Codex/etc).
-vim.keymap.set("n", "Y", function()
+_G.yank_file_ref = function()
+	local s = vim.fn.line("'[")
+	local e = vim.fn.line("']")
+	if s > e then
+		s, e = e, s
+	end
+	local rel = vim.fn.fnamemodify(vim.fn.expand("%"), ":.")
+	if s == e then
+		vim.fn.setreg("+", string.format("@%s (line %d)", rel, s))
+	else
+		vim.fn.setreg("+", string.format("@%s (lines %d-%d)", rel, s, e))
+	end
+end
+vim.keymap.set("n", "YH", function()
 	local rel = vim.fn.fnamemodify(vim.fn.expand("%"), ":.")
 	vim.fn.setreg("+", "@" .. rel)
-end, { desc = "Yank @file ref to clipboard" })
+end, { desc = "Yank @file ref (whole file) to clipboard" })
+vim.keymap.set("n", "Y", function()
+	vim.o.operatorfunc = "v:lua.yank_file_ref"
+	return "g@"
+end, { expr = true, desc = "Yank @file ref over motion" })
+vim.keymap.set("n", "YY", function()
+	vim.o.operatorfunc = "v:lua.yank_file_ref"
+	return "g@_"
+end, { expr = true, desc = "Yank @file ref (current line)" })
 vim.keymap.set("v", "Y", function()
 	local s = vim.fn.line("v")
 	local e = vim.fn.line(".")
@@ -48,5 +69,6 @@ vim.keymap.set("v", "Y", function()
 	end
 	local rel = vim.fn.fnamemodify(vim.fn.expand("%"), ":.")
 	vim.fn.setreg("+", string.format("@%s (lines %d-%d)", rel, s, e))
+	vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "n", false)
 end, { desc = "Yank @file ref (selection) to clipboard" })
 
