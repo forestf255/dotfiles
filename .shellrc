@@ -174,7 +174,29 @@ _wt_remove() {
   local main_repo
   main_repo=$(git -C "$worktree_path" worktree list 2>/dev/null | head -1 | awk '{print $1}')
 
-  git worktree remove "$worktree_path" || return 1
+  # Run synchronously so any teardown (e.g. stopping the worktree's services)
+  # finishes while the directory still exists, before the worktree is removed.
+  if typeset -f _wt_pre_remove >/dev/null 2>&1; then
+    _wt_pre_remove "$worktree_path" "$main_repo"
+  fi
+
+  # `git worktree remove` deregisters the worktree and deletes its tracked
+  # files, but its final rmdir fails ("Directory not empty") when gitignored
+  # build artifacts remain — .venv, node_modules, generated protos,
+  # .bootstrap.log. In that case finish the cleanup by hand. A worktree with
+  # real modified/untracked files is refused up front (nothing deleted); surface
+  # that error and stop rather than clobbering uncommitted work.
+  local err
+  if ! err=$(git -C "$main_repo" worktree remove "$worktree_path" 2>&1); then
+    if [[ "$err" == *"not empty"* || "$err" == *"failed to delete"* ]]; then
+      rm -rf "$worktree_path"
+      git -C "$main_repo" worktree prune
+    else
+      printf '%s\n' "$err" >&2
+      echo "wt: $worktree_path not removed; commit/stash changes or use 'git worktree remove --force'." >&2
+      return 1
+    fi
+  fi
   echo "Removed worktree: $worktree_path"
 
   if [[ -n "$branch" && "$branch" != "HEAD" && -n "$main_repo" ]]; then
