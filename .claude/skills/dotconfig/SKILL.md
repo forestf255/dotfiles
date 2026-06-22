@@ -32,3 +32,6 @@ When adding new configs to dotconfig, update the tracked configs list below.
 - `~/.shellrc` — shared bash+zsh config (aliases, env, portable functions)
 - `~/bin/dotfiles-bootstrap` — installs zsh plugins on a new machine
 - `~/CLAUDE.md` — Claude Code home config
+- `~/.agents/AGENTS.md` — canonical cross-tool agent instructions (source of truth for Claude + Codex)
+- `~/.claude/CLAUDE.md` — Claude Code user-global memory; imports `@~/.agents/AGENTS.md`
+- `~/.codex/AGENTS.md` — symlink to `~/.agents/AGENTS.md` (Codex global instructions)
