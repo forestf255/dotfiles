@@ -124,12 +124,13 @@ _wt_fzf() {
     fzf --prompt="${1:-Worktree: }" --preview="git -C {} log --oneline -5 2>/dev/null"
 }
 
+# Switch the current shell to the worktree (and, in tmux, rename the current
+# window to match) rather than spawning a new window.
 _wt_open() {
   local name="$1" dir="$2"
-  if ! tmux select-window -t "$name" 2>/dev/null; then
-    tmux new-window -n "$name"
-    tmux send-keys "cd '$dir' && clear" Enter
-  fi
+  cd "$dir" || return 1
+  [[ -n "$TMUX" ]] && tmux rename-window "$name" 2>/dev/null
+  return 0
 }
 
 _wt_create() {
@@ -169,39 +170,57 @@ _wt_remove() {
     [[ -z "$worktree_path" ]] && return 0
   fi
 
-  local branch
+  if [[ ! -d "$worktree_path" ]]; then
+    echo "wt: no such worktree: $worktree_path" >&2
+    return 1
+  fi
+
+  local branch main_repo
   branch=$(git -C "$worktree_path" rev-parse --abbrev-ref HEAD 2>/dev/null)
-  local main_repo
   main_repo=$(git -C "$worktree_path" worktree list 2>/dev/null | head -1 | awk '{print $1}')
 
-  # Run synchronously so any teardown (e.g. stopping the worktree's services)
-  # finishes while the directory still exists, before the worktree is removed.
-  if typeset -f _wt_pre_remove >/dev/null 2>&1; then
-    _wt_pre_remove "$worktree_path" "$main_repo"
+  # A dirty worktree (real modified/untracked files) is removed only after
+  # confirmation, since --force then discards that uncommitted work.
+  local force=""
+  if [[ -n "$(git -C "$worktree_path" status --porcelain 2>/dev/null)" ]]; then
+    local reply
+    printf 'wt: %s has uncommitted changes. Remove anyway? [y/N] ' "$worktree_path" >&2
+    read -r reply </dev/tty 2>/dev/null
+    case "$reply" in
+      [yY]|[yY][eE][sS]) force="--force" ;;
+      *) echo "wt: aborted, $worktree_path kept." >&2; return 1 ;;
+    esac
   fi
 
-  # `git worktree remove` deregisters the worktree and deletes its tracked
-  # files, but its final rmdir fails ("Directory not empty") when gitignored
-  # build artifacts remain — .venv, node_modules, generated protos,
-  # .bootstrap.log. In that case finish the cleanup by hand. A worktree with
-  # real modified/untracked files is refused up front (nothing deleted); surface
-  # that error and stop rather than clobbering uncommitted work.
-  local err
-  if ! err=$(git -C "$main_repo" worktree remove "$worktree_path" 2>&1); then
-    if [[ "$err" == *"not empty"* || "$err" == *"failed to delete"* ]]; then
-      rm -rf "$worktree_path"
-      git -C "$main_repo" worktree prune
-    else
-      printf '%s\n' "$err" >&2
-      echo "wt: $worktree_path not removed; commit/stash changes or use 'git worktree remove --force'." >&2
-      return 1
+  echo "wt: removing $worktree_path in background..."
+  (
+    # Teardown (e.g. stopping the worktree's services) must finish while the
+    # directory still exists, before the worktree is removed.
+    if typeset -f _wt_pre_remove >/dev/null 2>&1; then
+      _wt_pre_remove "$worktree_path" "$main_repo"
     fi
-  fi
-  echo "Removed worktree: $worktree_path"
 
-  if [[ -n "$branch" && "$branch" != "HEAD" && -n "$main_repo" ]]; then
-    git -C "$main_repo" branch -d "$branch"
-  fi
+    # `git worktree remove` deregisters the worktree and deletes its tracked
+    # files, but its final rmdir fails ("Directory not empty") when gitignored
+    # build artifacts remain — .venv, node_modules, generated protos,
+    # .bootstrap.log. In that case finish the cleanup by hand.
+    if ! err=$(git -C "$main_repo" worktree remove $force "$worktree_path" 2>&1); then
+      if [[ "$err" == *"not empty"* || "$err" == *"failed to delete"* ]]; then
+        rm -rf "$worktree_path"
+        git -C "$main_repo" worktree prune
+      else
+        printf 'wt: %s\n' "$err" >&2
+        echo "wt: $worktree_path not removed." >&2
+        exit 1
+      fi
+    fi
+    echo "wt: removed worktree $worktree_path"
+
+    if [[ -n "$branch" && "$branch" != "HEAD" && -n "$main_repo" ]]; then
+      git -C "$main_repo" branch -d "$branch"
+    fi
+  ) &
+  disown 2>/dev/null
 }
 
 _wt_navigate() {
