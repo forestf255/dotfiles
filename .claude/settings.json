@@ -6,5 +6,19 @@
   },
   "effortLevel": "medium",
   "skipDangerousModePermissionPrompt": true,
-  "preferredNotifChannel": "terminal_bell"
+  "preferredNotifChannel": "terminal_bell",
+  "permissions": {
+    "allow": [
+      "Bash(rg:*)",
+      "Bash(grep:*)",
+      "Bash(git grep *)",
+      "Bash(bazel query *)",
+      "mcp__datadog__get_datadog_metric",
+      "mcp__datadog__search_datadog_metrics",
+      "mcp__datadog__get_datadog_metric_context",
+      "mcp__datadog__list_datadog_skills",
+      "mcp__datadog__load_datadog_skill",
+      "mcp__claude_ai_Notion__notion-fetch"
+    ]
+  }
 }
