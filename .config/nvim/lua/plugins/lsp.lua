@@ -1,6 +1,19 @@
 return {
 	"neovim/nvim-lspconfig",
 	config = function()
+		-- All instances share ~/.config/systemd/user/rust_analyzer.slice, so their combined
+		-- memory is capped and an OOM kills rust-analyzer rather than locking up the box.
+		vim.lsp.config("rust_analyzer", {
+			cmd = {
+				"systemd-run",
+				"--user",
+				"--scope",
+				"--quiet",
+				"--slice=rust_analyzer.slice",
+				vim.fn.stdpath("data") .. "/mason/bin/rust-analyzer",
+			},
+		})
+
 		vim.api.nvim_create_autocmd("LspAttach", {
 			group = vim.api.nvim_create_augroup("UserLspConfig", {}),
 			callback = function(ev)

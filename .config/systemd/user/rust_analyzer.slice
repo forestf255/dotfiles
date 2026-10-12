@@ -1,0 +1,5 @@
+# Shared memory cap for every rust-analyzer started by nvim (see nvim lsp.lua).
+# Exceeding MemoryMax OOM-kills inside this slice only, instead of locking up the box.
+[Slice]
+MemoryHigh=28G
+MemoryMax=30G
