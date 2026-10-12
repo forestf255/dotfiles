@@ -1,12 +1,4 @@
 {
-  "model": "opus[1m]",
-  "enabledPlugins": {
-    "pyright-lsp@claude-plugins-official": true,
-    "rust-analyzer-lsp@claude-plugins-official": true
-  },
-  "effortLevel": "medium",
-  "skipDangerousModePermissionPrompt": true,
-  "preferredNotifChannel": "terminal_bell",
   "permissions": {
     "allow": [
       "Bash(rg:*)",
@@ -20,5 +12,25 @@
       "mcp__datadog__load_datadog_skill",
       "mcp__claude_ai_Notion__notion-fetch"
     ]
-  }
+  },
+  "model": "opus",
+  "enabledPlugins": {
+    "pyright-lsp@claude-plugins-official": true,
+    "rust-analyzer-lsp@claude-plugins-official": true
+  },
+  "effortLevel": "xhigh",
+  "modelSettings": {
+    "claude-opus-5": {
+      "effortLevel": "high"
+    },
+    "claude-fable-5-1": {
+      "effortLevel": "xhigh"
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "tui": "fullscreen",
+  "skipDangerousModePermissionPrompt": true,
+  "preferredNotifChannel": "terminal_bell"
 }
