@@ -9,3 +9,5 @@ term = xterm-256color
 
 # Font
 # font-size = 18
+
+tab-style = hidden
