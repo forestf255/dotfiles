@@ -200,19 +200,19 @@ _wt_remove() {
       _wt_pre_remove "$worktree_path" "$main_repo"
     fi
 
-    # `git worktree remove` deregisters the worktree and deletes its tracked
-    # files, but its final rmdir fails ("Directory not empty") when gitignored
-    # build artifacts remain — .venv, node_modules, generated protos,
-    # .bootstrap.log. In that case finish the cleanup by hand.
+    # Prefer `git worktree remove` since it deregisters the worktree and deletes
+    # its tracked files cleanly. But it fails in several benign ways: its final
+    # rmdir hits "Directory not empty" when gitignored build artifacts remain
+    # (.venv, node_modules, generated protos, .bootstrap.log); or the worktree's
+    # .git link is already gone so git deems it prunable / "not a working tree".
+    # In every such case we still want the directory gone, so fall back to
+    # removing it by hand and pruning the stale registration. A dirty worktree
+    # was already confirmed above (force set), so no unconfirmed work is at risk.
     if ! err=$(git -C "$main_repo" worktree remove $force "$worktree_path" 2>&1); then
-      if [[ "$err" == *"not empty"* || "$err" == *"failed to delete"* ]]; then
-        rm -rf "$worktree_path"
-        git -C "$main_repo" worktree prune
-      else
-        printf 'wt: %s\n' "$err" >&2
-        echo "wt: $worktree_path not removed." >&2
-        exit 1
-      fi
+      printf 'wt: %s\n' "$err" >&2
+      echo "wt: cleaning up $worktree_path by hand..." >&2
+      rm -rf "$worktree_path"
+      git -C "$main_repo" worktree prune
     fi
     echo "wt: removed worktree $worktree_path"
 
