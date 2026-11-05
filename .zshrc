@@ -113,6 +113,10 @@ elif [ -f /opt/homebrew/opt/fzf/shell/key-bindings.zsh ]; then
     source /opt/homebrew/opt/fzf/shell/completion.zsh
 elif [ -f /usr/share/fzf/shell/key-bindings.zsh ]; then
   source /usr/share/fzf/shell/key-bindings.zsh
+elif [ -f /usr/share/doc/fzf/examples/key-bindings.zsh ]; then
+  # Debian/Ubuntu fzf package location
+  source /usr/share/doc/fzf/examples/key-bindings.zsh
+  source /usr/share/doc/fzf/examples/completion.zsh
 fi
 
 # Shift-Tab to accept the ghost autosuggestion (Tab stays for fzf-tab/completion)
