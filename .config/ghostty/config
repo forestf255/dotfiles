@@ -7,7 +7,7 @@ command = /bin/zsh
 # Terminal type
 term = xterm-256color
 
-# Font
-# font-size = 18
-
 tab-style = hidden
+
+clipboard-paste-protection = false
+clipboard-read = allow
