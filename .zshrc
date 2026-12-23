@@ -91,6 +91,9 @@ compdef _git gl=git-log
 compdef _git gr=git-rebase
 compdef _git gs=git-status
 
+# worktrunk (git worktrees); config in ~/.config/worktrunk/config.toml
+if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
+
 # fzf-tab: replace zsh's default tab menu with an fzf picker.
 # Must be after compinit/compdef, before autosuggestions and syntax-highlighting.
 [ -f ~/.zsh/fzf-tab/fzf-tab.plugin.zsh ] && source ~/.zsh/fzf-tab/fzf-tab.plugin.zsh

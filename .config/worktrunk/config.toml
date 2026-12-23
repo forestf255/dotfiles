@@ -1,0 +1,42 @@
+# Drops the leading owner segment: forest/foo/bar in modal -> ~/.wt/modal-foo-bar
+worktree-path = "~/.wt/{{ repo }}-{{ (branch | split('/'))[1:] | join('-') if '/' in branch else branch }}"
+
+[post-switch]
+tmux = "[ -z \"$TMUX\" ] || tmux rename-window -t \"$TMUX_PANE\" {{ (branch | split('/'))[1:] | join('-') if '/' in branch else branch }}"
+
+[aliases]
+# With no branch, pick one instead of removing the current worktree. The first
+# sed expression skips the main checkout. Removing the current worktree stays in
+# the foreground so worktrunk can move the shell back to the main checkout.
+rm = '''
+set -- {{ args }}
+if [ $# -eq 0 ]; then
+  branch=$(git worktree list --porcelain | sed -n '1,/^$/d; s|^branch refs/heads/||p' | fzf --prompt='Remove worktree: ') || exit 0
+  dir=$(git worktree list --porcelain | awk -v b="branch refs/heads/$branch" '/^worktree /{d=substr($0,10)} $0==b{print d}')
+  set -- "$branch"
+  if [ -n "$(git -C "$dir" status --porcelain)" ]; then
+    git -C "$dir" status --short | head -20
+    printf '%s has uncommitted changes. Remove anyway? [y/N] ' "$branch"
+    read -r reply </dev/tty
+    case $reply in
+      [yY]|[yY][eE][sS]) set -- --force "$branch" ;;
+      *) echo "Kept $dir"; exit 0 ;;
+    esac
+  fi
+  if [ "$branch" != "$(git branch --show-current)" ]; then
+    wt remove "$@" &
+    exit 0
+  fi
+fi
+wt remove "$@"
+'''
+
+# Skips the frontend (pnpm install) for speed.
+[projects."github.com/modal-labs/modal".post-start]
+bootstrap = "export WORKTREE_SKIP_FRONTEND=1 WORKTREE_BACKGROUND=1; uv sync --all-packages && uv run inv protoc --skip-ts && npm ci"
+
+# Tears down docker compose services while the directory they're scoped to still
+# exists. VIRTUAL_ENV may be inherited from another worktree's shell. A non-zero
+# exit would abort the removal.
+[projects."github.com/modal-labs/modal".pre-remove]
+clean = "unset VIRTUAL_ENV; uv run inv clean-services || echo 'clean-services failed; continuing with removal' >&2"

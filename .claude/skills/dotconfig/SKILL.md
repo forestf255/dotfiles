@@ -20,6 +20,7 @@ When adding new configs to dotconfig, update the tracked configs list below.
 
 ## Tracked Configs
 - `~/.config/nvim/` — Neovim (lazy.nvim, Neovim 0.11+)
+- `~/.config/worktrunk/config.toml` — worktrunk (`wt`) worktree paths, aliases, and hooks; install with `cargo install worktrunk --locked`
 - `~/.config/systemd/user/rust_analyzer.slice` — shared memory cap for nvim's rust-analyzer instances
 - `~/.tmux.conf` — tmux (TPM plugins)
 - `~/.bashrc`, `~/.zshrc` — shell configs

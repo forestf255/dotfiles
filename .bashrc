@@ -44,6 +44,9 @@ if ! shopt -oq posix; then
   fi
 fi
 
+# worktrunk (git worktrees); config in ~/.config/worktrunk/config.toml
+if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init bash)"; fi
+
 _git_alias() {
   _alias=$1
   _operation=$2
