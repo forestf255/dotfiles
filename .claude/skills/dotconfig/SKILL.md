@@ -23,6 +23,7 @@ When adding new configs to dotconfig, update the tracked configs list below.
 - `~/.config/worktrunk/config.toml` — worktrunk (`wt`) worktree paths, aliases, and hooks; install with `cargo install worktrunk --locked`
 - `~/.config/systemd/user/rust_analyzer.slice` — shared memory cap for nvim's rust-analyzer instances
 - `~/.tmux.conf` — tmux (TPM plugins)
+- `~/.config/rex/init.lua` — Rex terminal multiplexer keybindings, mirroring `~/.tmux.conf`; run `rex config reload` after changes
 - `~/.bashrc`, `~/.zshrc` — shell configs
 - `~/.aerospace.toml` — aerospace window manager (macOS)
 - `~/.ripgreprc` — ripgrep defaults
