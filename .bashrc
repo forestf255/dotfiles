@@ -109,3 +109,6 @@ __set_prompt() {
   PS1+="${Blu}\w ${Clear}$(parse_git_branch)${Clear}$ "
 }
 PROMPT_COMMAND=__set_prompt
+
+# Machine-specific config, not tracked in dotfiles
+[ -f ~/.bashrc.local ] && source ~/.bashrc.local

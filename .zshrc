@@ -124,3 +124,6 @@ fi
 
 # Shift-Tab to accept the ghost autosuggestion (Tab stays for fzf-tab/completion)
 bindkey '^[[Z' autosuggest-accept
+
+# Machine-specific config, not tracked in dotfiles
+[ -f ~/.zshrc.local ] && source ~/.zshrc.local
