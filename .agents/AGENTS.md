@@ -12,6 +12,17 @@ Project-level instructions override these.
 
 ## Version control & safety
 - Don't commit/push unless explicitly asked; assume the user is operating version control, and ask questions if the state is unclear.
+- For stacked PRs, keep the whole stack in the current worktree. Create each branch from its parent with `git switch -c <branch>`, and don't create a new worktree (`git worktree add` or `wt switch`) unless asked.
+- Open each stacked PR against its parent branch with `gh pr create --base <parent>`.
+- Commit or stash before switching branches. After changing a lower branch, rebase the ones above it.
+
+## Terminal panes (rex)
+- I work in `rex`, a terminal multiplexer. If `$REX_BLOCK` is set, you are running inside it and can open panes for me.
+- When I ask to open or view a file, open it in nvim beside your pane:
+  `rex split -b "$REX_BLOCK" --split=right --interactive -- nvim <file>`
+- Use the same command for anything interactive or long-running that I'd want to watch, such as `htop` or a log tail. Add `--focus=false` to leave my cursor where it is.
+- Check that it opened with `rex capture -b <block>`, using the block ID that `rex split` prints.
+- Only close blocks you created. Run `rex --help` for the rest.
 
 ## Technical Prose style
 Write plainly, in the way a knowledgeable person would talk. Avoid the
