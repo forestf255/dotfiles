@@ -3,6 +3,7 @@ worktree-path = "~/.wt/{{ repo }}-{{ (branch | split('/'))[1:] | join('-') if '/
 
 [post-switch]
 tmux = "[ -z \"$TMUX\" ] || tmux rename-window -t \"$TMUX_PANE\" {{ (branch | split('/'))[1:] | join('-') if '/' in branch else branch }}"
+rex = "[ -z \"$REX_BLOCK\" ] || rex session rename {{ (branch | split('/'))[1:] | join('-') if '/' in branch else branch }}"
 
 [aliases]
 # With no branch, pick one instead of removing the current worktree. The first

@@ -10,7 +10,7 @@ prefix("ctrl+a", "pane.send_key", { key = "ctrl+a" })
 prefix("ctrl+space", "pane.send_key", { key = "ctrl+a" })
 
 -- Tabs
-prefix("c", "client.tab.new")
+prefix("t", "client.tab.new")
 prefix("n", "client.tab.next")
 prefix("p", "client.tab.previous")
 prefix("ctrl+n", "client.tab.next")
@@ -24,11 +24,18 @@ for i = 1, 9 do
 end
 
 -- Sessions
-prefix("shift+c", "session.new")
+prefix("c", "session.new")
 prefix("w", "session.switch")
 prefix("shift+4", "session.rename") -- $
 prefix("shift+9", "session.previous") -- (
 prefix("shift+0", "session.next") -- )
+
+-- Navigation
+prefix("/", "client.sidebar.filter.focus")
+prefix("a", "client.sidebar.activity.toggle")
+prefix("b", "client.sidebar.toggle")
+prefix("u", "client.tab.unread")
+prefix("shift+;", "client.palette.toggle") -- :
 
 -- Panes
 prefix("v", "pane.split", { direction = "right" })
@@ -49,7 +56,6 @@ local directions = { h = "left", j = "down", k = "up", l = "right" }
 
 for key, direction in pairs(directions) do
   prefix(key, "pane.focus", { direction = direction })
-  prefix(direction, "pane.focus", { direction = direction })
   prefix("ctrl+" .. direction, "pane.resize", { direction = direction, amount = 1 })
   prefix("alt+" .. direction, "pane.resize", { direction = direction, amount = 5 })
 end
