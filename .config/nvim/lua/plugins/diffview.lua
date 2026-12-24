@@ -17,7 +17,7 @@ return {
 		{
 			"<leader>gD",
 			function()
-				local rev = vim.fn.input("Diffview range: ", "HEAD~1..HEAD")
+				local rev = vim.fn.input("Diffview range: ", "origin/main...HEAD")
 				if rev ~= "" then
 					vim.cmd("DiffviewOpen " .. rev)
 				end
@@ -27,5 +27,15 @@ return {
 	},
 	opts = {
 		enhanced_diff_hl = true,
+		default_args = {
+			-- LSP only attaches to files on disk, so use them for the HEAD side of a range
+			DiffviewOpen = { "--imply-local" },
+		},
+		keymaps = {
+			view = {
+				{ "n", "<C-n>", "]czz", { desc = "Next change" } },
+				{ "n", "<C-p>", "[czz", { desc = "Previous change" } },
+			},
+		},
 	},
 }
