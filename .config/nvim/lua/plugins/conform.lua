@@ -6,7 +6,7 @@ return {
 		formatters_by_ft = {
 			c = { "clang_format" },
 			cpp = { "clang_format" },
-			python = { "ruff" },
+			python = { "ruff_fix", "ruff_format" },
 			lua = { "stylua" },
 			rust = { "rustfmt" },
 			javascript = { "prettier" },
