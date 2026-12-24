@@ -2,7 +2,7 @@ return {
 	"NeogitOrg/neogit",
 	dependencies = {
 		"nvim-lua/plenary.nvim",
-		"sindrets/diffview.nvim",
+		"esmuellert/codediff.nvim",
 		"ibhagwan/fzf-lua",
 	},
 	cmd = "Neogit",
@@ -11,7 +11,7 @@ return {
 	},
 	opts = {
 		integrations = {
-			diffview = true,
+			codediff = true,
 			fzf_lua = true,
 		},
 	},
