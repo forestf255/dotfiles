@@ -21,6 +21,11 @@ return {
 			cycle_hunks_across_files = true,
 			compute_moves = true,
 		},
+		explorer = {
+			position = "bottom",
+			height = 12,
+			line_stats = { enabled = true, count_untracked = true },
+		},
 		keymaps = {
 			view = {
 				next_hunk = { "<C-n>", "]c" },
