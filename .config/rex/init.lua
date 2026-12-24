@@ -25,6 +25,7 @@ end
 
 -- Sessions
 prefix("c", "session.new")
+prefix("shift+c", "session.new.on_host")
 prefix("w", "session.switch")
 prefix("shift+4", "session.rename") -- $
 prefix("shift+9", "session.previous") -- (
