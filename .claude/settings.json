@@ -27,7 +27,13 @@
       "effortLevel": "xhigh"
     },
     "claude-opus-5-5": {
-      "effortLevel": "medium"
+      "effortLevel": "xhigh"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high"
+    },
+    "claude-opus-5-6": {
+      "effortLevel": "high"
     }
   },
   "tui": "fullscreen",
